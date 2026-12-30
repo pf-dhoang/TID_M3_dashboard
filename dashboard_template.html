@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M3 / TID Test Dashboard</title>
+<style>
+:root{font-family:Segoe UI,Arial,sans-serif;color:#172b4d;background:#f3f5f8;font-size:14px}
+*{box-sizing:border-box}body{margin:0;padding:24px}main{max-width:1900px;margin:auto}
+header{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;margin-bottom:20px}
+.eyebrow{color:#536981;text-transform:uppercase;font-size:11px;letter-spacing:1.3px;font-weight:700;margin-bottom:7px}
+h1{font-size:29px;margin:0 0 10px;letter-spacing:-.5px;font-weight:650}
+.sub{color:#51677f;line-height:1.7;font-size:13px}.sub strong{color:#233d5a;font-weight:600}
+.actions{display:flex;gap:9px;flex-wrap:wrap;padding-top:9px;justify-content:flex-end}
+button,select,input{font:inherit}button{border:1px solid #bfccd9;background:#fff;color:#253e5c;border-radius:6px;padding:9px 13px;cursor:pointer;white-space:nowrap}
+button:hover{background:#edf2f8}button.primary{background:#164f91;border-color:#164f91;color:white}button.primary:hover{background:#103f77}
+button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #3185e1;outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr));gap:12px;margin:0 0 18px}
+.stat{background:#fff;border:1px solid #dce3eb;border-radius:7px;padding:15px 18px}
+.stat span{display:block;color:#52667c;font-size:12px;margin-bottom:7px}.stat strong{font-size:26px;letter-spacing:-.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.panel{background:#fff;border:1px solid #d9e2eb;border-radius:8px;overflow:hidden;box-shadow:0 2px 5px #243e5910}
+.filters{padding:16px 17px;display:flex;gap:12px;align-items:end;flex-wrap:wrap;border-bottom:1px solid #dce5ee}
+label{display:flex;flex-direction:column;gap:6px;color:#415771;font-size:12px}
+label.search{flex:1;min-width:250px}input,select{border:1px solid #c4d0dc;border-radius:5px;background:#fff;color:#213b59;height:36px;padding:7px 9px}
+select{min-width:126px}input[type=search]{width:100%}input[type=date]{max-width:155px}
+.tablebar{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:12px 18px;color:#52667e;font-size:12px}
+.legend{display:flex;gap:14px;flex-wrap:wrap}.swatch{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px;border:1px solid #c6cdd1}.swatch.m3{background:#ddebf7}.swatch.tid{background:#dce6f1}
+.scroll{overflow:auto;max-height:calc(100vh - 370px);min-height:260px;border-top:1px solid #dde5ed}
+table{border-spacing:0;border-collapse:separate;min-width:2050px;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+th{position:sticky;top:0;background:#dce6f1;text-align:left;z-index:2;white-space:nowrap;border-bottom:1px solid #b9c9d9;border-right:1px solid #d4dde8;padding:11px 10px}
+th.m3{background:#ddebf7}th button{font-size:11.5px;font-weight:600;text-align:left;display:block;background:none!important;color:inherit;border:0;border-radius:0;padding:0;width:100%}
+th button .sort{color:#53677e;margin-left:4px}td{border-bottom:1px solid #e6ecf1;padding:9px 10px;vertical-align:top;line-height:1.45;max-width:350px;overflow-wrap:anywhere}
+td.m3{background:#eef6fd}tbody tr:nth-child(even) td:not(.m3){background:#f8fafc}tbody tr:hover td{background:#e8f2ff}
+td.nowrap{white-space:nowrap}td.numeric{text-align:right}td.review{box-shadow:inset 3px 0 #c98c00}td.empty{color:#76869a}
+th:first-child,td:first-child{position:sticky;left:0;z-index:1;min-width:80px}th:first-child{z-index:3}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;flex-wrap:wrap;background:#fbfcfe;font-size:12px;color:#50647c}
+.pager-controls{display:flex;gap:8px;align-items:center}.pager select{height:31px;min-width:75px;padding:4px 7px}.pager button{padding:5px 10px}
+.notice{margin:13px 0;color:#62748b;font-size:12px;line-height:1.6}.notice.warn{border-left:3px solid #d5a336;padding:8px 12px;background:#fff9e9;color:#745517;border-radius:2px}
+#export-message{font-size:12px;color:#365371;min-height:20px;margin-top:8px;text-align:right}
+.empty-state{text-align:center!important;padding:45px;color:#697e95;background:#fff!important}
+@media(max-width:950px){body{padding:14px}header{flex-direction:column;gap:4px}.actions{justify-content:flex-start;padding:0}.stats{grid-template-columns:repeat(2,1fr)}h1{font-size:25px}.scroll{max-height:65vh}.filters{gap:10px}label.search{flex-basis:100%}.sub{font-size:12px}}
+@media print{body{background:#fff;padding:0}.filters,.actions,.pager,#export-message{display:none}.scroll{max-height:none;overflow:visible}table{font-size:8px;min-width:0}th,td{padding:4px;position:static!important}header{margin-bottom:12px}}
+</style>
+</head>
+<body><main>
+<header>
+  <div><div class="eyebrow">Manufacturing Excellence</div><h1>M3 / TID Test Dashboard</h1>
+    <div class="sub" id="period"></div><div class="sub" id="snapshot"></div>
+  </div>
+  <div><div class="actions"><button class="primary" id="export-filtered">Export Excel</button><button id="export-all">Open source Excel</button></div><div id="export-message" aria-live="polite"></div></div>
+</header>
+<section class="stats" aria-label="Filtered totals">
+  <div class="stat"><span>TID sessions</span><strong id="stat-sessions">0</strong></div>
+  <div class="stat"><span>Unique MOs</span><strong id="stat-mos">0</strong></div>
+  <div class="stat"><span>Test systems</span><strong id="stat-systems">0</strong></div>
+  <div class="stat"><span>Sessions needing join review</span><strong id="stat-review">0</strong></div>
+</section>
+<div id="review-notice" class="notice warn" hidden></div>
+<div id="data-error" class="notice warn" role="alert" hidden></div>
+<section class="panel">
+  <div class="filters">
+    <label class="search">Search<input id="search" type="search" placeholder="MO, item, product, fixture, test program…" autocomplete="off"></label>
+    <label>Location<select id="location"><option value="">All locations</option></select></label>
+    <label>System type<select id="system"><option value="">All systems</option></select></label>
+    <label>MO Status<select id="mo-status"><option value="">All selected statuses</option></select></label>
+    <label>Join result<select id="join-status"><option value="">All rows</option><option value="review">Needs review</option><option value="matched">Matched</option></select></label>
+    <label>Start day from<input id="from-day" type="date"></label>
+    <label>Start day to<input id="to-day" type="date"></label>
+    <button id="reset">Reset filters</button>
+  </div>
+  <div class="tablebar"><span id="result-count" aria-live="polite"></span><div class="legend"><span><i class="swatch m3"></i>M3</span><span><i class="swatch tid"></i>TID</span></div></div>
+  <div class="scroll"><table id="dashboard"><thead><tr id="headers"></tr></thead><tbody id="table-body"></tbody></table></div>
+  <div class="pager"><span id="page-info"></span><div class="pager-controls"><label for="page-size">Rows</label><select id="page-size"><option>50</option><option selected>100</option><option>250</option><option>500</option></select><button id="prev">Previous</button><span id="page-number"></span><button id="next">Next</button></div></div>
+</section>
+<p class="notice">One row is one TID session matched to one M3 operation. When several operations match, each has its own row and OPN Status. TID test-result values repeat on those rows; the TID sessions total counts each source session once. The period uses TID TS_START. The 60–90 range applies to MO Status only. Rows with blank OPN Description or containing MARRIAGE / MERGING are excluded, regardless of letter case. Excel export includes all filtered rows across pages. Each run checks database changes and reuses unchanged cached records. Run run_M3_TID_Dashboard_Refresh.bat for a full reload.</p>
+<noscript>This dashboard needs JavaScript enabled for filtering and Excel export.</noscript>
+</main>
+<script src="__DATA_SCRIPT__"></script>
+<script>
+'use strict';
+const REPORT = window.M3_TID_REPORT;
+if (!REPORT || REPORT.revision !== __DATA_REVISION__) {
+  const notice = document.getElementById('data-error');
+  notice.hidden = false;
+  notice.textContent = 'The Excel-derived data file is missing or belongs to another refresh. Keep the HTML, XLSX and _data.js files together, then reload this page. Run the dashboard BAT again if needed.';
+  document.querySelectorAll('button,input,select').forEach(control => control.disabled = true);
+} else {
+const XLSX_STYLES = __STYLES_DATA__;
+__XLSX_EXPORT_JS__
+const byId = id => document.getElementById(id);
+const ix = Object.fromEntries(REPORT.columns.map((c,i)=>[c.key,i]));
+const rows = REPORT.rows;
+const sessionKey = i => REPORT.details[i].session_key || (REPORT.details[i].tid_id ? `tid:${REPORT.details[i].tid_id}` : `excel-row:${i}`);
+const fmt = n => n.toLocaleString('en-US');
+let filtered = rows.map((_,i)=>i), page = 0, sortColumn = -1, sortDirection = 1;
+const searchText = rows.map((r,i)=>r.concat([REPORT.details[i].opn || '', REPORT.details[i].tid_id || '']).join(' ').toLowerCase());
+const meta = REPORT.meta;
+byId('period').textContent = `TS_START: ${meta.window_start} ≤ timestamp < ${meta.window_end} (${meta.timezone})`;
+byId('snapshot').textContent = `MO Status ${meta.status_min}–${meta.status_max} inclusive. ${meta.mode}. Generated ${meta.generated} (${meta.timezone}).`;
+const missing = (meta.counts.no_eligible_header || 0) + (meta.counts.ambiguous_header || 0);
+if (missing) {
+  byId('review-notice').hidden = false;
+  byId('review-notice').textContent = `${fmt(missing)} TID session(s) could not be assigned to one M3 MO / item within the selected MO Status and location. These are excluded from this table and listed in the full Excel file’s Join review sheet.`;
+}
+if (meta.preview_note) {
+  byId('review-notice').hidden = false;
+  byId('review-notice').textContent = meta.preview_note;
+}
+for (const [id,key] of [['location','LOCATION'],['system','SYSTEMTYPE'],['mo-status','MO_STATUS']]) {
+  const values = [...new Set(rows.map(r=>String(r[ix[key]] ?? '')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  for (const value of values) { const o=document.createElement('option'); o.value=value; o.textContent=value; byId(id).append(o); }
+}
+REPORT.columns.forEach((column,j)=>{
+  const th=document.createElement('th'); if(column.source==='M3') th.className='m3';
+  const button=document.createElement('button'); button.type='button'; button.textContent=column.label;
+  button.title=`Sort by ${column.label}. Source: ${column.source}`;
+  const sort=document.createElement('span'); sort.className='sort'; sort.setAttribute('aria-hidden','true'); button.append(sort);
+  button.addEventListener('click',()=>{
+    if(sortColumn===j) sortDirection=-sortDirection; else {sortColumn=j;sortDirection=1;}
+    page=0;applyFilters();
+  });
+  th.append(button);byId('headers').append(th);
+});
+function compareRows(a,b) {
+  const av=rows[a][sortColumn],bv=rows[b][sortColumn];
+  if(av===bv)return a-b;
+  if(av===null || av==='')return 1;if(bv===null || bv==='')return -1;
+  const comparison = typeof av==='number' && typeof bv==='number' ? av-bv : String(av).localeCompare(String(bv),undefined,{numeric:true});
+  return comparison*sortDirection;
+}
+function applyFilters() {
+  const q=byId('search').value.trim().toLowerCase(),site=byId('location').value,system=byId('system').value;
+  const state=byId('mo-status').value,join=byId('join-status').value,from=byId('from-day').value,to=byId('to-day').value;
+  filtered=[];
+  for(let i=0;i<rows.length;i++){
+    const r=rows[i],day=r[ix.TS_START_DAY],issue=REPORT.details[i].issue;
+    if(q && !searchText[i].includes(q))continue;
+    if(site && String(r[ix.LOCATION])!==site)continue;
+    if(system && String(r[ix.SYSTEMTYPE])!==system)continue;
+    if(state && String(r[ix.MO_STATUS])!==state)continue;
+    if(join==='review' && !issue)continue;if(join==='matched' && issue)continue;
+    if(from && day<from)continue;if(to && day>to)continue;
+    filtered.push(i);
+  }
+  if(sortColumn>=0)filtered.sort(compareRows);
+  byId('stat-sessions').textContent=fmt(new Set(filtered.map(sessionKey)).size);
+  byId('stat-mos').textContent=fmt(new Set(filtered.map(i=>REPORT.details[i].mo_key)).size);
+  byId('stat-systems').textContent=fmt(new Set(filtered.map(i=>rows[i][ix.SYSTEMTYPE]).filter(Boolean)).size);
+  byId('stat-review').textContent=fmt(new Set(filtered.filter(i=>REPORT.details[i].issue).map(sessionKey)).size);
+  byId('result-count').textContent=`${fmt(filtered.length)} of ${fmt(rows.length)} rows`;
+  byId('export-filtered').disabled=filtered.length===0;
+  document.querySelectorAll('#headers th').forEach((th,i)=>{
+    th.setAttribute('aria-sort',sortColumn===i?(sortDirection===1?'ascending':'descending'):'none');
+    th.querySelector('.sort').textContent=sortColumn===i?(sortDirection===1?'↑':'↓'):'';
+  });
+  drawPage();
+}
+function drawPage(){
+  const size=Number(byId('page-size').value),pages=Math.max(1,Math.ceil(filtered.length/size));page=Math.max(0,Math.min(page,pages-1));
+  const body=byId('table-body');body.replaceChildren();
+  const fragment=document.createDocumentFragment();
+  for(const index of filtered.slice(page*size,(page+1)*size)){
+    const row=rows[index],detail=REPORT.details[index],tr=document.createElement('tr');
+    REPORT.columns.forEach((column,j)=>{
+      const td=document.createElement('td'),value=row[j];
+      if(column.source==='M3')td.classList.add('m3');
+      if(column.type==='number')td.classList.add('numeric');
+      if(['date','time'].includes(column.type) || ['LOCATION','MONO','ITNO','SYSTEMTYPE'].includes(column.key))td.classList.add('nowrap');
+      if(value===null || value===''){td.textContent='—';td.classList.add('empty');}
+      else td.textContent=typeof value==='number'?fmt(value):value;
+      if(j===0 && detail.issue){td.classList.add('review');td.title=detail.issue;}
+      if(column.key==='OPN_DESCRIPTION')td.title=`M3 OPN: ${detail.opn || 'No matched operation'}${detail.issue?'\n'+detail.issue:''}`;
+      if(column.key==='MONO')td.title=`TID ID: ${detail.tid_id || ''}`;
+      tr.append(td);
+    });fragment.append(tr);
+  }
+  if(!filtered.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=REPORT.columns.length;td.className='empty-state';td.textContent='No rows match the selected filters.';tr.append(td);fragment.append(tr);}
+  body.append(fragment);
+  byId('page-info').textContent=filtered.length?`${fmt(page*size+1)}–${fmt(Math.min((page+1)*size,filtered.length))} of ${fmt(filtered.length)} rows`:'0 rows';
+  byId('page-number').textContent=`${page+1} / ${pages}`;byId('prev').disabled=page===0;byId('next').disabled=page>=pages-1;
+}
+let searchTimer;
+byId('search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{page=0;applyFilters();},200);});
+for(const id of ['location','system','mo-status','join-status','from-day','to-day'])byId(id).addEventListener('change',()=>{page=0;applyFilters();});
+byId('page-size').addEventListener('change',()=>{page=0;drawPage();});
+byId('prev').addEventListener('click',()=>{page--;drawPage();});byId('next').addEventListener('click',()=>{page++;drawPage();});
+byId('reset').addEventListener('click',()=>{clearTimeout(searchTimer);for(const id of ['search','location','system','mo-status','join-status','from-day','to-day'])byId(id).value='';page=0;sortColumn=-1;sortDirection=1;applyFilters();});
+byId('export-all').addEventListener('click',()=>{
+  try{
+    const link=document.createElement('a');link.href=REPORT.xlsx_name;link.download=REPORT.xlsx_name;
+    document.body.append(link);link.click();link.remove();
+    byId('export-message').textContent='Opening the source Excel workbook.';
+  }catch(error){byId('export-message').textContent=`Export failed: ${error.message}`;}
+});
+byId('export-filtered').addEventListener('click',async()=>{
+  clearTimeout(searchTimer);page=0;applyFilters();
+  const button=byId('export-filtered');button.disabled=true;byId('export-message').textContent='Preparing Excel…';
+  await new Promise(resolve=>setTimeout(resolve,20));
+  try{
+    const selected=filtered.map(i=>rows[i]);
+    const workbook=buildFilteredWorkbook(REPORT.columns,selected,XLSX_STYLES);
+    downloadWorkbook(workbook,REPORT.xlsx_name.replace(/\.xlsx$/i,'_filtered.xlsx'));
+    byId('export-message').textContent=`Exported ${fmt(selected.length)} filtered rows across all pages.`;
+  }catch(error){byId('export-message').textContent=`Export failed: ${error.message}`;}
+  finally{button.disabled=filtered.length===0;}
+});
+applyFilters();
+}
+</script>
+</body></html>

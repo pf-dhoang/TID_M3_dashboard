@@ -1,0 +1,5 @@
+# Python 3.9 (laptop) or Python 3.13 (server).
+oracledb>=2.5,<4
+pyodbc>=4.0.39,<6
+# Only required when reading XLSX files in offline mode.
+openpyxl>=3.1,<4
