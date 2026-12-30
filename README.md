@@ -1,139 +1,139 @@
 # M3 / TID Test Dashboard
 
-Script Python xuất dashboard HTML và file Excel theo `Copy of DashBoard.xlsx`, có thêm **Location** ở cột đầu tiên. Mỗi dòng là một **TID session × operation M3 khớp**.
+A Python script that exports an HTML dashboard and an Excel workbook based on `Copy of DashBoard.xlsx`, with **Location** added as the first column. Each row represents one **TID session × matching M3 operation**.
 
-## Đổi vị trí kết quả và tách dòng OPN — v1.3.1
+## Reorder test results and split OPN rows — v1.3.1
 
-- Thứ tự cột: `FIXTURES` → `TEST-PASS` → `TEST FAIL` → `TEST-REPAIRED` → `TEST-REPEAT` → `OPN Description` → `TESTINST` → `OPN Status`.
-- Nếu một TID session khớp hai OPN, xuất hai dòng độc lập. Mỗi dòng giữ description, status và số OPN của đúng operation nguồn; không nối description/status bằng `; `. Hai OPN có cùng description/status vẫn là hai dòng.
-- Thời gian, fixture và bốn kết quả TID được giữ trên từng dòng OPN. Đây vẫn là giá trị của session nguồn, được lặp lại trên các dòng tương ứng; không phải các số lượng riêng đã phân bổ cho từng OPN. Không cộng chúng qua các dòng OPN để tính tổng TID.
-- Chỉ tiêu **TID sessions** đếm session nguồn một lần; số dòng của bảng, phân trang và Excel phản ánh tất cả các dòng OPN. Có nhiều OPN khớp là hành vi được yêu cầu và không tự đánh dấu lỗi ghép.
-- Loại description trống / MARRIAGE / MERGING theo từng operation. Operation hợp lệ khác của cùng session vẫn được giữ. Không tách chuỗi FIXTURES theo dấu `;`.
+- Column order: `FIXTURES` → `TEST-PASS` → `TEST FAIL` → `TEST-REPAIRED` → `TEST-REPEAT` → `OPN Description` → `TESTINST` → `OPN Status`.
+- If a TID session matches two OPNs, output two independent rows. Each row retains the description, status, and OPN number of its corresponding source operation; do not concatenate descriptions/statuses using `; `. Two OPNs with identical descriptions/statuses still produce two rows.
+- Time, fixture, and the four TID test results are retained on every OPN row. These are values from the source session, repeated on the corresponding rows; they are not quantities allocated separately to each OPN. Do not sum them across OPN rows when calculating TID totals.
+- The **TID sessions** metric counts each source session once; table row counts, pagination, and Excel reflect all OPN rows. Multiple matching OPNs are expected behavior and are not automatically flagged as join errors.
+- Exclude blank descriptions / MARRIAGE / MERGING for each operation individually. Other valid operations from the same session are retained. Do not split the FIXTURES string on `;`.
 
-**Cập nhật:** chép đè toàn bộ file trong gói, giữ `.env` và cache, sau đó chạy BAT chính để dựng lại Excel/HTML. TID/M3 raw cache của v1.3.0 tiếp tục dùng được; không cần xóa cache hoặc Refresh toàn bộ. BAT vẫn không tự mở file.
+**Update:** Overwrite all files from the package, preserve `.env` and the cache, and run the main BAT file to regenerate Excel/HTML. The v1.3.0 raw TID/M3 cache remains usable; there is no need to delete the cache or perform a full Refresh. The BAT file still does not automatically open the output.
 
-Workbook cũ đã gộp description/status không đủ thông tin để tự suy ra lại đúng cặp OPN. Chạy BAT chính một lần sau cập nhật, thay vì chỉ chạy HTML_From_Excel trên workbook cũ. Chế độ Excel-only sẽ báo rõ nếu phát hiện dữ liệu gộp cũ; không đoán cặp description/status.
+An older workbook with concatenated descriptions/statuses does not contain enough information to reconstruct the correct OPN pairs. Run the main BAT file once after updating rather than running HTML_From_Excel alone on the old workbook. Excel-only mode will clearly report legacy concatenated data if detected; it will not guess description/status pairs.
 
-Đã kiểm tra 31 trường hợp bằng dữ liệu/driver giả lập, bao gồm giữ đúng cặp description/status, hai OPN giống description, số 0/NULL và bộ lọc theo operation. HTML và Excel xuất từ HTML được kiểm tra bằng DOM giả lập. Chưa chạy Oracle nội bộ hoặc Windows thật.
+31 cases were tested using simulated data/drivers, including correct description/status pairing, two OPNs with identical descriptions, zero/NULL values, and per-operation filtering. HTML and HTML-exported Excel were checked using a simulated DOM. Internal Oracle and actual Windows execution have not been tested.
 
-## Kết quả kiểm tra từ TID — v1.3.0
+## TID test results — v1.3.0
 
-Thêm 4 cột trong Excel, bảng HTML và Excel xuất từ nút **Export Excel** (từ v1.3.1 đặt ngay sau `FIXTURES`):
+Four columns were added to Excel, the HTML table, and Excel exported through **Export Excel** (placed immediately after `FIXTURES` starting with v1.3.1):
 
-| Cột hiển thị | Cột nguồn TID |
+| Display column | TID source column |
 | --- | --- |
 | TEST-PASS | TEST_PASSED |
 | TEST FAIL | TEST_FAILED |
 | TEST-REPAIRED | TEST_REPAIRED |
 | TEST-REPEAT | TEST_REPEATED |
 
-Lấy đúng giá trị của từng TID session, không cộng theo MO. Khi tách nhiều dòng OPN ở v1.3.1, giữ nguyên kết quả session trên từng dòng. Giữ số 0 là số 0 và giá trị NULL là ô trống. Các bộ lọc MO Status 60–90, 30 ngày và đường dẫn output giữ nguyên; bộ lọc description áp dụng riêng cho từng operation.
+Use the exact values from each TID session; do not aggregate by MO. When splitting multiple OPN rows in v1.3.1, retain the session results on every row. Preserve zero as zero and NULL as a blank cell. The MO Status 60–90 filter, 30-day window, and output paths remain unchanged; description filtering is applied to each operation individually.
 
-**Cập nhật:** chép đè toàn bộ nội dung gói vào thư mục đang chạy, giữ `.env` và cache. Cần cập nhật cả `m3_tid_dashboard.py` và `incremental_cache.py`. Chạy BAT chính một lần để bổ sung 4 trường vào Excel; chưa dùng chế độ HTML_From_Excel với workbook cũ thiếu 4 cột.
+**Update:** Overwrite the full package contents in the running directory while preserving `.env` and the cache. Both `m3_tid_dashboard.py` and `incremental_cache.py` must be updated. Run the main BAT file once to add the four fields to Excel; do not use HTML_From_Excel with an older workbook that lacks these columns.
 
-Cache TID dùng profile dữ liệu mới nên lần đầu sau cập nhật sẽ tải lại TID trong phạm vi 30 ngày để lấy đủ 4 trường; không cần xóa cache hoặc ép Refresh toàn bộ M3. Profile M3 giữ nguyên. Những lần sau kiểm tra cả 4 giá trị kết quả trong chỉ mục cache, ngoài dấu cập nhật và TS_END: kết quả thay đổi vẫn được tải lại ngay cả khi LASTUPDATE/TS_END chưa đổi. Dữ liệu không đổi tiếp tục lấy từ cache. Nếu nguồn không có dấu cập nhật an toàn thì vẫn kiểm chứng toàn bộ như bản trước.
+The TID cache uses a new data profile, so the first run after updating will reload TID data for the 30-day window to obtain all four fields; there is no need to delete the cache or force a full M3 Refresh. The M3 profile is unchanged. Subsequent runs check all four result values in the cache index, in addition to the update marker and TS_END: changed results are reloaded even if LASTUPDATE/TS_END did not change. Unchanged data continues to come from the cache. If the source has no reliable update marker, full verification is still performed as before.
 
-HTML vẫn nhẹ và dùng `_data.js` lấy nội dung từ Excel. BAT chính tiếp tục không tự mở file. Preview trong gói là dữ liệu giả lập minh họa hai session × hai OPN thành bốn dòng; không phải kết quả truy vấn Oracle nội bộ.
+HTML remains lightweight and loads its contents from `_data.js` generated from Excel. The main BAT file continues not to open files automatically. The package preview uses simulated data showing two sessions × two OPNs as four rows; it is not an internal Oracle query result.
 
-## Chạy xong không tự mở file
+## Do not open files automatically after execution
 
-`run_M3_TID_Dashboard.bat` mặc định chỉ đồng bộ cache, xuất Excel, `_data.js` và HTML rồi kết thúc; không mở trình duyệt hoặc Excel. Đã bỏ `--open` mặc định trong BAT. Không thêm `pause` hoặc thời gian chờ. BAT Refresh và HTML_From_Excel gọi BAT chính nên cũng không tự mở file.
+By default, `run_M3_TID_Dashboard.bat` only synchronizes the cache, exports Excel, `_data.js`, and HTML, and then exits; it does not open a browser or Excel. The default `--open` option was removed from the BAT file. No `pause` or artificial waiting time is added. The Refresh and HTML_From_Excel BAT files invoke the main BAT file and therefore do not automatically open files either.
 
-Nếu đang dùng đủ bản v1.2.2, chỉ cần chép đè `run_M3_TID_Dashboard.bat`; giữ nguyên Python, `.env` và cache. Muốn xem báo cáo, mở `M3_TID_Dashboard.html` thủ công tại thư mục output.
+If you already have the complete v1.2.2 release, only overwrite `run_M3_TID_Dashboard.bat`; preserve Python files, `.env`, and the cache. To view the report, manually open `M3_TID_Dashboard.html` in the output directory.
 
-## Tối ưu đọc M3 — v1.2.2
+## Optimize M3 reads — v1.2.2
 
-Thay đổi tập trung vào lượng dữ liệu/lượt đọc Oracle, thay vì chỉ hiển thị thêm log:
+The changes focus on the volume of Oracle data transferred and the number of read operations, rather than simply adding log output:
 
-- Đặt `cursor.arraysize=5000` cho truy vấn kiểm tra cache M3 và truy vấn chi tiết. Bản trước chưa cấu hình arraysize ở cursor kiểm tra cache; `fetchmany(5000)` không tự tăng buffer nội bộ của driver. Giữ prefetch thông thường cho tập kết quả có kích thước biến động. Tham khảo [Tuning Fetch Performance](https://python-oracledb.readthedocs.io/en/v3.4.2/user_guide/tuning.html#tuning-fetch-performance).
-- Dùng cursor riêng với buffer nhỏ để dò metadata, tránh áp dụng buffer lớn cho `SELECT * ... WHERE 1=0` trên bảng nhiều cột.
-- Batch MO mặc định tăng từ 500 lên 900, giảm số lượt gửi truy vấn khi danh sách MO lớn.
-- Tái dùng một kết nối M3 cho bước kiểm tra cache và tải chi tiết; chỉ đóng sau khi đồng bộ M3 xong.
-- Điều kiện `TRIM(E.VODOID) IS NOT NULL` nằm trong **ON của LEFT JOIN**, để tránh tải operation không có mã chương trình mà vẫn giữ header MO. Những operation này không thể ghép với TESTINST để tạo dòng báo cáo hợp lệ. Không loại MARRIAGE/MERGING sớm khỏi raw routing: description được lọc tại bước xuất từng dòng operation.
-- TID thiếu MONO/ITNO dùng được vẫn được ghi nhận khi phân tích báo cáo, nhưng không tạo truy vấn M3 không cần thiết.
+- Set `cursor.arraysize=5000` for M3 cache-check and detail queries. The previous version did not configure arraysize for the cache-check cursor; `fetchmany(5000)` does not automatically increase the driver's internal buffer. Keep normal prefetch behavior for result sets of varying sizes. See [Tuning Fetch Performance](https://python-oracledb.readthedocs.io/en/v3.4.2/user_guide/tuning.html#tuning-fetch-performance).
+- Use a separate cursor with a small buffer for metadata inspection to avoid applying a large buffer to `SELECT * ... WHERE 1=0` on wide tables.
+- Increase the default MO batch size from 500 to 900, reducing the number of query round trips for large MO lists.
+- Reuse one M3 connection for cache checks and detail loading; close it only after M3 synchronization completes.
+- Place `TRIM(E.VODOID) IS NOT NULL` in the **ON clause of the LEFT JOIN**, avoiding retrieval of operations without a program code while retaining the MO header. Such operations cannot match TESTINST to produce valid report rows. Do not prematurely remove MARRIAGE/MERGING from raw routing; filter descriptions when exporting individual operation rows.
+- TID records without usable MONO/ITNO are still recorded in report analysis, but do not trigger unnecessary M3 queries.
 
-Chép đè toàn bộ gói, giữ `.env` và cache hiện có, rồi chạy `run_M3_TID_Dashboard.bat`. Những MO có routing rỗng mã chương trình có thể được đọc lại một lần sau cập nhật do chỉ mục so sánh đã thu hẹp; cache TID tiếp tục dùng được.
+Overwrite the full package, preserve the existing `.env` and cache, then run `run_M3_TID_Dashboard.bat`. MOs with empty routing program codes may be read again once after the update because the comparison index has been narrowed; the TID cache remains usable.
 
-Các cấu hình tùy chọn sau có mặc định sẵn; không cần sửa `.env` để dùng bản này:
+The following optional settings have defaults and do not need to be added to `.env`:
 
 ```ini
 M3_BATCH_SIZE=900
 M3_FETCH_ROWS=5000
 ```
 
-`M3_BATCH_SIZE` nhận 1–900; `M3_FETCH_ROWS` nhận 100–20000. Log sẽ hiện cấu hình buffer và số batch. Kích thước tốt nhất phụ thuộc Oracle/mạng/bộ nhớ máy chạy. Đã kiểm tra dữ liệu báo cáo tương đương sau khi bỏ các operation rỗng mã, header mơ hồ vẫn được giữ để kiểm tra, buffer đặt trước truy vấn và kết nối được tái dùng/đóng đúng. Chưa đo tốc độ trên Oracle nội bộ.
+`M3_BATCH_SIZE` accepts 1–900; `M3_FETCH_ROWS` accepts 100–20000. The log shows the buffer settings and number of batches. Optimal sizes depend on Oracle, network conditions, and available memory. Equivalent report output was verified after excluding operations with empty program codes; ambiguous headers remain available for review, buffers are set before queries, and connections are reused/closed correctly. Performance has not been benchmarked against internal Oracle.
 
-## Chẩn đoán chờ lâu sau bước TID — v1.2.1
+## Diagnose long waits after the TID step — v1.2.1
 
-Sau `TID sync elapsed`, chương trình chuẩn bị danh sách MO và chuyển sang M3. Bản cũ có khoảng trống log trong lúc kết nối Oracle, đọc metadata và kiểm tra thay đổi routing, nên cửa sổ có thể trông như đang dừng dù tác vụ M3 chưa kết thúc.
+After `TID sync elapsed`, the program prepares the MO list and proceeds to M3. The previous version had gaps in logging while connecting to Oracle, reading metadata, and checking routing changes, making the window appear frozen even though the M3 task was still running.
 
-Bản này ghi log trước/sau từng giai đoạn M3 và nhắc trạng thái mỗi 15 giây khi lời gọi còn đang chờ. Số MO, batch, dòng index/chi tiết và thời gian từng giai đoạn được hiển thị. Heartbeat chỉ ghi log, không thử lại đăng nhập hoặc truy vấn.
+This version logs before and after each M3 stage and prints a status reminder every 15 seconds while a call is pending. MO counts, batches, index/detail rows, and stage durations are displayed. The heartbeat only logs status; it does not retry logins or queries.
 
-| Log đang hiển thị | Giai đoạn đang chờ |
+| Displayed log | Pending stage |
 | --- | --- |
-| `M3 Oracle client initialization` | Nạp thư viện Oracle Client nếu cấu hình Thick mode |
-| `M3 Oracle connection` | Đăng nhập/kết nối EDWH |
-| `M3 metadata PFODS...` | Đọc cấu trúc và dấu thay đổi của bảng M3 |
-| `M3 cache-index batch ... execute / fetch` | Kiểm tra phiên bản MO/routing/sản phẩm |
-| `M3 detail batch ... execute / fetch` | Tải chi tiết những MO cần cập nhật |
-| `M3 cache: compare versions and load changed MOs` | Đối chiếu và cập nhật cache cục bộ |
+| `M3 Oracle client initialization` | Load Oracle Client libraries if Thick mode is configured |
+| `M3 Oracle connection` | Log in/connect to EDWH |
+| `M3 metadata PFODS...` | Read the structure and update markers of M3 tables |
+| `M3 cache-index batch ... execute / fetch` | Check MO/routing/product versions |
+| `M3 detail batch ... execute / fetch` | Load details for MOs requiring updates |
+| `M3 cache: compare versions and load changed MOs` | Compare and update the local cache |
 
-Bỏ `ORDER BY` ở truy vấn chỉ kiểm tra phiên bản cache vì phần so sánh đã chuẩn hóa thứ tự trong Python. Truy vấn chi tiết và các bộ lọc giữ nguyên. Đây là giảm bớt công việc sắp xếp; thời gian thực tế còn phụ thuộc Oracle và mạng.
+`ORDER BY` was removed from the cache-version-only query because Python already normalizes ordering for comparison. Detail queries and filters remain unchanged. This reduces sorting work; actual runtime still depends on Oracle and the network.
 
-Giải nén chép đè toàn bộ gói, giữ `.env` và cache hiện có, rồi chạy `run_M3_TID_Dashboard.bat`. Các profile cache trước đó tiếp tục dùng được; không đổi định dạng cache. `DB_QUERY_TIMEOUT` giữ cấu hình hiện tại, mặc định 600 giây cho mỗi lời gọi M3; thời gian này không phải timeout tổng cho toàn bộ lần chạy.
+Extract and overwrite the full package, preserve the existing `.env` and cache, and run `run_M3_TID_Dashboard.bat`. Previous cache profiles remain usable; the cache format is unchanged. `DB_QUERY_TIMEOUT` retains its configured value, defaulting to 600 seconds per M3 call; this is not an overall execution timeout.
 
-Đã kiểm tra heartbeat, dọn thread khi lỗi, log trước kết nối, truy vấn index không sắp xếp, đồng bộ cache và xuất dữ liệu offline. Chưa xác định được câu lệnh/kết nối chậm trên Oracle nội bộ nếu chưa có log của lần chạy mới.
+Heartbeat behavior, thread cleanup on errors, pre-connection logging, the unsorted index query, cache synchronization, and offline export were tested. The specific slow internal Oracle statement/connection cannot be identified without logs from a new run.
 
-## HTML nhẹ, nội dung lấy từ Excel — v1.2.0
+## Lightweight HTML with content loaded from Excel — v1.2.0
 
-HTML chỉ giữ giao diện và mã xử lý, khoảng **27 KB**, không nhúng toàn bộ dòng dữ liệu hoặc file XLSX dạng Base64. Luồng xuất: dựng Excel → đọc sheet `Dashboard` trong XLSX → xuất dữ liệu hiển thị `_data.js` → HTML nạp file đi kèm. Không cần thêm thư viện để đọc Excel ở luồng này.
+HTML contains only the interface and processing logic, approximately **27 KB**, without embedding all data rows or Base64-encoded XLSX files. Export flow: generate Excel → read the `Dashboard` sheet from XLSX → export display data to `_data.js` → load the companion file in HTML. No additional Excel-reading library is required for this flow.
 
-Ba file cùng thư mục output mạng SG:
+Three files are stored together in the SG network output directory:
 
-- `M3_TID_Dashboard.xlsx`: file Excel nguồn, gồm dữ liệu đầy đủ và `Join review` khi có.
-- `M3_TID_Dashboard_data.js`: nội dung hiển thị được xuất từ sheet Dashboard của Excel.
-- `M3_TID_Dashboard.html`: giao diện nhẹ để tìm kiếm, lọc và xuất Excel theo bộ lọc.
+- `M3_TID_Dashboard.xlsx`: source Excel workbook, containing all data and `Join review` when applicable.
+- `M3_TID_Dashboard_data.js`: display data exported from the Excel Dashboard sheet.
+- `M3_TID_Dashboard.html`: lightweight interface for searching, filtering, and exporting filtered data to Excel.
 
-Giữ cả ba file cùng thư mục khi sao chép. HTML nạp classic script cục bộ để dùng từ `file://`/thư mục mạng, không dùng Fetch để tự đọc XLSX qua trình duyệt. Cặp HTML/dữ liệu có mã phiên bản theo workbook để phát hiện file thiếu hoặc lệch lần cập nhật. Nếu chia sẻ lên HTTP, có tham số phiên bản để giảm dùng nhầm dữ liệu đã cache.
+Keep all three files together when copying. HTML loads a local classic script for use via `file://` or a network folder; it does not use Fetch to read XLSX directly in the browser. The HTML/data pair includes a workbook version identifier to detect missing or mismatched files. When hosted over HTTP, a version parameter helps avoid stale cached data.
 
-**Cách chạy:**
+**How to run:**
 
-1. Giải nén toàn bộ bản ZIP, chép đè các file và giữ `.env` hiện tại.
-2. `run_M3_TID_Dashboard.bat`: đồng bộ Oracle/cache, xuất Excel rồi tạo dữ liệu và HTML nhẹ.
-3. **`run_M3_TID_Dashboard_HTML_From_Excel.bat`**: đọc Excel đã có tại thư mục output rồi xuất lại dữ liệu/HTML; không truy vấn Oracle và không cập nhật cache. Lưu thay đổi trong Excel trước khi chạy BAT này.
+1. Extract the entire ZIP package, overwrite the files, and preserve the current `.env`.
+2. `run_M3_TID_Dashboard.bat`: synchronize Oracle/cache, export Excel, then generate the data and lightweight HTML.
+3. **`run_M3_TID_Dashboard_HTML_From_Excel.bat`**: read the existing Excel workbook in the output directory and regenerate data/HTML without querying Oracle or updating the cache. Save changes in Excel before running this BAT file.
 
-Chế độ chỉ đọc Excel giữ thông tin ghép của các dòng trùng khớp dữ liệu hiển thị lần trước; dòng mới/được sửa có thể không còn thông tin ghép Oracle và sẽ được ghi nhận là dòng nguồn Excel. Bộ lọc OPN Description trống / MARRIAGE / MERGING vẫn áp dụng cho bảng HTML. File Excel nguồn không bị ghi đè trong chế độ này.
+Excel-only mode preserves join information for rows matching the previous display data; new/modified rows may no longer have Oracle join metadata and will be recorded as Excel-source rows. Blank / MARRIAGE / MERGING OPN Description filtering still applies to HTML. The source Excel file is not overwritten in this mode.
 
-Nút **Open source Excel** mở/tải file XLSX tại cùng thư mục. **Export Excel** vẫn xuất các dòng đang lọc. Xem HTML không tự đọc Oracle hoặc tự đồng bộ các sửa đổi trong Excel; chạy BAT phù hợp để xuất lại `_data.js`.
+**Open source Excel** opens/downloads the XLSX file in the same directory. **Export Excel** still exports currently filtered rows. Opening HTML does not query Oracle or automatically synchronize Excel edits; run the appropriate BAT file to regenerate `_data.js`.
 
 ```bat
 run_M3_TID_Dashboard_HTML_From_Excel.bat
 run_M3_TID_Dashboard_HTML_From_Excel.bat --output-dir "C:\MyDashboard"
 ```
 
-## Cache tăng dần v1.1.0
+## Incremental cache — v1.1.0
 
-Mỗi lần chạy vẫn kiểm tra Oracle để lấy dữ liệu mới/đã thay đổi. Các dòng không đổi lấy từ SQLite trên máy chạy. Không dùng cache snapshot cố định theo 15 phút/1 giờ và không chỉ lấy những dòng có `TS_START` mới.
+Each run still checks Oracle for new/changed data. Unchanged rows are loaded from local SQLite. The cache is not a fixed 15-minute/one-hour snapshot and does not retrieve only rows with a new `TS_START`.
 
-- Lần đầu: đọc đầy đủ phạm vi 30 ngày và tạo `m3_tid_cache.sqlite3`.
-- Những lần sau: đọc danh sách ID/MO và dấu thay đổi gọn hơn, chỉ tải chi tiết các ID TID hoặc nhóm MO mới/đã thay đổi. Dữ liệu không đổi lấy từ cache.
-- ID không còn trong nguồn/kỳ báo cáo được xóa khỏi profile cache. Session cũ cập nhật `TS_END`, bản ghi bổ sung muộn trong kỳ và MO đổi trạng thái đều được kiểm tra lại.
-- TID tự dò cột cập nhật có thật (`LASTUPDATE`, `TS_LASTUPDATE`, ...), kèm `TS_END`; nếu không có thì thử `ORA_ROWSCN`. Có thể khai báo cột thực tế bằng `TID_CACHE_UPDATE_COLUMN` trong `.env`.
-- M3 kiểm tra dấu thay đổi của cả header MO (`MWOHED`), operation (`MWOOPE`) và sản phẩm (`MITMAS`), ưu tiên `CHNO` hoặc cặp `LMDT/LMTM`. Không dùng riêng ngày `LMDT` để kết luận dữ liệu trong ngày không đổi.
-- Nếu nguồn không có dấu thay đổi dùng được, script đọc đầy đủ nguồn đó để kiểm chứng và ghi rõ `Full source verification` trong log. Trường hợp này không bảo đảm giảm thời gian đọc Oracle. Cột cập nhật do nguồn quản lý phải được cập nhật khi dữ liệu đổi.
-- Với `ORA_ROWSCN` ở mức block, Oracle có thể đánh dấu thêm các dòng không đổi; khi đó script tải lại dư một số dòng. Không cần thay đổi cấu trúc bảng hoặc quyền ghi Oracle. Tham khảo [Oracle ORA_ROWSCN](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/ORA_ROWSCN-Pseudocolumn.html).
+- First run: read the full 30-day window and create `m3_tid_cache.sqlite3`.
+- Subsequent runs: retrieve a smaller list of TID IDs/MOs and update markers; download details only for new/changed TID IDs or MO groups. Unchanged data comes from the cache.
+- IDs no longer present in the source/reporting window are removed from the cache profile. Updates to TS_END in older sessions, late-arriving records within the window, and MO status changes are rechecked.
+- TID automatically detects an existing update column (`LASTUPDATE`, `TS_LASTUPDATE`, etc.) together with `TS_END`; otherwise it attempts `ORA_ROWSCN`. The actual column may be specified using `TID_CACHE_UPDATE_COLUMN` in `.env`.
+- M3 checks update markers in the MO header (`MWOHED`), operations (`MWOOPE`), and products (`MITMAS`), preferring `CHNO` or the `LMDT/LMTM` pair. `LMDT` alone is not used to conclude that data has not changed during a day.
+- If a source has no usable update marker, the script fully reads that source for verification and explicitly logs `Full source verification`. In this case, reduced Oracle read time is not guaranteed. Source-managed update columns must be updated whenever data changes.
+- With block-level `ORA_ROWSCN`, Oracle may mark some unchanged rows, causing unnecessary reloads. No database schema changes or Oracle write permissions are required. See [Oracle ORA_ROWSCN](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/ORA_ROWSCN-Pseudocolumn.html).
 
-**Cách chạy:**
+**How to run:**
 
-1. Giải nén toàn bộ ZIP, chép đè các file vào folder đang chạy; giữ `.env` hiện tại. Cần có file mới `incremental_cache.py` cạnh `m3_tid_dashboard.py`.
-2. Dùng `run_M3_TID_Dashboard.bat` như cũ để đồng bộ tăng dần và xuất báo cáo.
-3. Dùng `run_M3_TID_Dashboard_Refresh.bat` khi cần tải lại toàn bộ profile đang chọn. BAT tự động hiện tại cũng đồng bộ tăng dần; có thể truyền `--refresh` để tải đầy đủ.
+1. Extract the full ZIP and overwrite files in the running folder; preserve the current `.env`. The new `incremental_cache.py` file must be placed alongside `m3_tid_dashboard.py`.
+2. Use `run_M3_TID_Dashboard.bat` as before for incremental synchronization and report export.
+3. Use `run_M3_TID_Dashboard_Refresh.bat` to reload the entire selected profile when necessary. The existing automatic BAT file also performs incremental synchronization; pass `--refresh` to force a full reload.
 
-Cache mặc định tại `%LOCALAPPDATA%\MX_TID_M3_dashboard\m3_tid_cache.sqlite3`, tách riêng theo máy/tài khoản và cấu hình nguồn/bộ lọc. Không đặt SQLite trên thư mục SMB; HTML/Excel vẫn xuất vào đường dẫn mạng SG của v1.0.3. Có thể đổi cache bằng `DASHBOARD_CACHE_DIR` hoặc `--cache-dir`. Không cần cài thêm thư viện SQLite.
+The default cache location is `%LOCALAPPDATA%\MX_TID_M3_dashboard\m3_tid_cache.sqlite3`, separated by machine/account and source/filter configuration. Do not place SQLite on an SMB network folder; HTML/Excel are still exported to the v1.0.3 SG network location. Change the cache location with `DASHBOARD_CACHE_DIR` or `--cache-dir`. No additional SQLite library installation is required.
 
-Log có `TID cache` / `M3 cache` với số lượng `checked`, `reused`, `downloaded`, `removed` và thời gian xử lý từng nguồn. Số M3 tính theo nhóm MO, số TID tính theo ID. Nếu nguồn lỗi, script báo lỗi; không âm thầm xuất cache cũ thành dữ liệu mới. Cache nguồn đã đồng bộ thành công có thể được dùng cho lần chạy lại nếu nguồn còn lại bị lỗi.
+The log reports `TID cache` / `M3 cache` counts for `checked`, `reused`, `downloaded`, and `removed`, plus processing time for each source. M3 counts are MO groups; TID counts are IDs. If a source fails, the script reports an error rather than silently exporting an outdated cache as fresh data. A successfully synchronized source cache may be reused on a retry if the other source fails.
 
-Các tùy chọn:
+Options:
 
 ```bat
 run_M3_TID_Dashboard.bat
@@ -142,77 +142,77 @@ run_M3_TID_Dashboard.bat --no-cache
 run_M3_TID_Dashboard.bat --cache-dir "C:\MX_Cache\TID_M3"
 ```
 
-Chế độ đọc file offline không dùng cache Oracle. Bộ kiểm tra: `python -m unittest discover -s tests -v`. Đã kiểm tra đồng bộ bằng dữ liệu/driver giả lập; chưa đo tốc độ hoặc kiểm tra metadata trên Oracle nội bộ.
+Offline file-reading mode does not use the Oracle cache. Test suite: `python -m unittest discover -s tests -v`. Synchronization was tested with simulated data/drivers; performance and metadata have not been tested against internal Oracle.
 
-## Đường dẫn output v1.0.3
+## Output directory — v1.0.3
 
-HTML và Excel mặc định được xuất vào thư mục mạng sau khi chạy thành công:
+After successful execution, HTML and Excel are exported by default to the following network directory:
 
 ```text
 \\pfsg-netapp2.ap.p-f.biz\files\87-Manufacturing-Excellence\_Common\04-M+S-SEA-DASH BOARD\Raw_data\TID_M3_dashboard
 ```
 
-Áp dụng khi chạy Python trực tiếp, BAT thủ công và BAT tự động. File summary JSON và log tiến độ Python cũng nằm trong thư mục kết quả này; run log của BAT thủ công nằm cạnh BAT như trước. Có thể dùng `--output-dir "..."` để chọn thư mục khác cho một lần chạy.
+This applies to direct Python execution, manual BAT files, and automatic BAT files. The JSON summary and Python progress log are also written to this output directory; the manual BAT run log remains alongside the BAT file as before. Use `--output-dir "..."` to select another directory for an individual run.
 
-Chỉ cần thay `m3_tid_dashboard.py` nếu đã cập nhật đầy đủ v1.0.2. Khi cập nhật bằng ZIP, chép đè các file trong gói, giữ `.env` hiện tại rồi chạy lại BAT.
+If v1.0.2 has already been fully installed, only `m3_tid_dashboard.py` needs to be replaced. When updating from a ZIP, overwrite the package files, preserve the current `.env`, and rerun the BAT file.
 
-## Cập nhật v1.0.2
+## Changes in v1.0.2
 
-- Loại khỏi bảng chính các dòng có `OPN Description` trống hoặc chứa `MARRIAGE` / `MERGING`, không phân biệt chữ hoa/thường. Áp dụng sau khi ghép TID với M3, nên dòng không tìm thấy operation và có description trống cũng được loại. Từ v1.3.1, áp dụng riêng cho từng operation thay cho description gộp.
-- Điều kiện này áp dụng cho HTML, Excel Python và Excel xuất từ HTML. Số dòng bị loại được ghi trong summary/log với các khóa `excluded_opn_description*`.
-- Đổi các cột M3 từ vàng sang xanh da trời nhạt (`#DDEBF7` trong Excel; cùng tông màu trên HTML).
-- Giải nén, chép đè các file trong gói vào folder đang chạy rồi chạy lại BAT. Cần cập nhật cả `m3_tid_dashboard.py`, `dashboard_template.html` và `xlsx_styles.xml` để áp dụng đủ thay đổi.
+- Exclude rows from the main table when `OPN Description` is blank or contains `MARRIAGE` / `MERGING`, case-insensitively. This is applied after joining TID and M3, so rows with no matching operation and a blank description are also excluded. Starting with v1.3.1, this is applied separately to each operation rather than to a concatenated description.
+- This condition applies to HTML, Python-generated Excel, and Excel exported from HTML. Excluded row counts are logged in the summary/log under `excluded_opn_description*` keys.
+- Change M3 columns from yellow to light blue (`#DDEBF7` in Excel, with a matching shade in HTML).
+- Extract and overwrite the package files in the running folder, then rerun the BAT file. Update `m3_tid_dashboard.py`, `dashboard_template.html`, and `xlsx_styles.xml` to apply all changes.
 
-## Bản sửa Oracle ODBC v1.0.1
+## Oracle ODBC fix — v1.0.1
 
-Log `HYC00 ... Optional feature not implemented ... SQLSetConnectAttr` cho thấy driver từ chối một thuộc tính kết nối. Bản 1.0.0 truyền thêm `readonly=True`, `autocommit=True`, login timeout và đặt `connection.timeout`; các tùy chọn này có thể không được Oracle ODBC trên máy hỗ trợ.
+The log message `HYC00 ... Optional feature not implemented ... SQLSetConnectAttr` indicates that the driver rejected a connection attribute. Version 1.0.0 supplied additional `readonly=True`, `autocommit=True`, login timeout, and `connection.timeout` settings; these options may not be supported by the Oracle ODBC driver on the machine.
 
-**Cập nhật:** chỉ thay `m3_tid_dashboard.py` bằng file trong ZIP này, giữ file `.env` đã nhập tài khoản/mật khẩu và chạy lại `run_M3_TID_Dashboard.bat`. Các file template và BAT vẫn dùng như cũ.
+**Update:** Replace only `m3_tid_dashboard.py` with the file from this ZIP, preserve the `.env` containing credentials, and rerun `run_M3_TID_Dashboard.bat`. The template and BAT files remain unchanged.
 
-Bản sửa dùng đúng cách của `test_adaptor_usages.py`: `pyodbc.connect(connection_string)`, không đặt thêm các thuộc tính kết nối trên. Truy vấn TID vẫn chỉ là `SELECT`, với mốc thời gian truyền bằng bind parameters. `DB_QUERY_TIMEOUT` tiếp tục áp dụng cho kết nối M3 qua `oracledb`; timeout của TID theo cấu hình DSN/driver.
+The fix uses the same approach as `test_adaptor_usages.py`: `pyodbc.connect(connection_string)`, without the extra connection attributes. The TID query remains `SELECT`-only, with time boundaries supplied as bind parameters. `DB_QUERY_TIMEOUT` still applies to M3 connections via `oracledb`; the TID timeout follows DSN/driver configuration.
 
-Khi chạy đúng file mới, log có `Dashboard v1.0.1` và `TID ODBC: plain connection; optional connection attribute overrides disabled`. Lỗi đăng nhập và lỗi thuộc tính ODBC có thông báo ngắn, mật khẩu được che và bỏ ký tự NUL.
+With the new file, the log shows `Dashboard v1.0.1` and `TID ODBC: plain connection; optional connection attribute overrides disabled`. Login and ODBC attribute errors are reported concisely, with passwords masked and NUL characters removed.
 
-Đã kiểm tra bằng driver giả lập từ chối thuộc tính tùy chọn và chạy xuất HTML/XLSX offline. Chưa kiểm thử đăng nhập trên Windows/Oracle nội bộ của bạn.
+The fix was tested using a simulated driver that rejects optional attributes, along with offline HTML/XLSX export. Authentication against your internal Windows/Oracle environment has not been tested.
 
-## Chạy nhanh trên Windows
+## Quick start on Windows
 
-1. Giải nén toàn bộ ZIP vào một folder. Giữ các file Python, HTML template, JS, XML và BAT cùng folder.
-2. Copy file `.env` đang dùng với các script M3/TID vào folder này. Nếu chưa có, copy `.env.example` thành `.env` và điền kết nối.
-3. Kiểm tra `TID_UTC_OFFSET`: đặt theo múi giờ của **TS_START / TS_END được lưu trong TID**. Mặc định `+07:00` (Việt Nam). Nếu TID lưu UTC, đổi thành `+00:00`. Giá trị này xác định mốc “bây giờ” khi lọc 30 ngày.
-4. Nếu Python đang chọn chưa có thư viện, chạy `install_requirements.bat` một lần.
-5. Chạy `run_M3_TID_Dashboard.bat` để lấy dữ liệu và xuất file. Mở HTML thủ công khi muốn xem.
+1. Extract the entire ZIP into one folder. Keep Python files, HTML templates, JS, XML, and BAT files together.
+2. Copy the `.env` used by the existing M3/TID scripts into this folder. If none exists, copy `.env.example` to `.env` and enter the connection settings.
+3. Check `TID_UTC_OFFSET`: set it according to the time zone in which **TS_START / TS_END are stored in TID**. Default: `+07:00` (Vietnam). If TID stores UTC, change it to `+00:00`. This value determines the current-time reference for the 30-day filter.
+4. If the selected Python installation is missing dependencies, run `install_requirements.bat` once.
+5. Run `run_M3_TID_Dashboard.bat` to retrieve data and export files. Open HTML manually when needed.
 
-BAT chạy thủ công chọn Python theo file BAT tham khảo: ưu tiên `C:\Program Files\Python313\python.exe`, sau đó `C:\FWTools\WinPython-202103\python-3.9.5.amd64\python.exe`. Có thể chỉ định đường dẫn khác:
+The manual BAT file selects Python using the reference BAT logic: first `C:\Program Files\Python313\python.exe`, then `C:\FWTools\WinPython-202103\python-3.9.5.amd64\python.exe`. Another path can be specified:
 
 ```bat
 set "DASHBOARD_PYTHON=C:\YourFolder\python.exe"
 run_M3_TID_Dashboard.bat
 ```
 
-BAT chạy thủ công hiển thị tiến độ stdout ngay trong cửa sổ, không dừng chờ phím và không có `pause` hoặc thời gian đợi được chèn thêm. Stderr và chẩn đoán native crash ghi vào `m3_tid_dashboard_run.log` cạnh script, được in ra sau khi Python kết thúc nếu có nội dung. Python chạy unbuffered và bật `faulthandler`; log tiến độ đầy đủ `m3_tid_dashboard.log` vẫn nằm tại thư mục kết quả. Mã thoát của Python được trả về cho chương trình gọi BAT.
+The manual BAT file shows stdout progress immediately in the console, does not wait for a keypress, and adds no `pause` or artificial delay. Stderr and native-crash diagnostics are written to `m3_tid_dashboard_run.log` alongside the script and printed after Python exits if nonempty. Python runs unbuffered with `faulthandler` enabled; the full progress log `m3_tid_dashboard.log` remains in the output directory. Python's exit code is returned to the BAT caller.
 
-Chỉ có dòng `[1/5] TID` chưa đủ xác định nguyên nhân dừng. Chạy lại bằng BAT này để lấy lỗi và mã thoát đầy đủ.
+Seeing only `[1/5] TID` is not enough to identify why execution stopped. Rerun with this BAT file to capture the full error and exit code.
 
-`run_M3_TID_Dashboard_Auto.bat` chạy không mở trình duyệt, không `pause`, phù hợp Windows Task Scheduler. BAT này chỉ lấy dữ liệu khi được chạy; gói này không tự tạo lịch chạy.
+`run_M3_TID_Dashboard_Auto.bat` runs without opening a browser or pausing and is suitable for Windows Task Scheduler. It retrieves data only when invoked; the package does not automatically create a schedule.
 
-Máy chạy cần truy cập được EDWH và có ODBC DSN/driver tương ứng với `TID_CONNECTION_STRING`. Dùng cùng cấu hình kết nối đang chạy được trong script đính kèm. Mật khẩu không được ghi vào HTML/Excel.
+The execution machine must be able to access EDWH and have the ODBC DSN/driver corresponding to `TID_CONNECTION_STRING`. Use the same working connection configuration as in the accompanying script. Passwords are not written to HTML/Excel.
 
-## Phạm vi dữ liệu
+## Data scope
 
-- Lấy **30 × 24 giờ gần nhất**, kết thúc tại thời điểm bắt đầu chạy script.
-- Điều kiện thời gian: `start <= TID.TS_START < end`. Không lọc theo ngày tạo/bắt đầu MO của M3. Vì vậy MO tạo trước kỳ vẫn được lấy nếu có TID session bắt đầu trong kỳ.
-- Chỉ lọc **MO Status**: `MWOHED.VHWHST BETWEEN 60 AND 90`, bao gồm 60 và 90.
-- **Không lọc OPN Status**. Hiển thị đúng `MWOOPE.VOWOST` của operation được ghép.
-- Mặc định lấy tất cả FACI/WHLO và company. Muốn giới hạn, đặt `M3_LOCATIONS` / `M3_COMPANY` trong `.env`.
-- Giữ nguyên các session riêng biệt, không cộng dồn, không tách mỗi fixture thành một dòng, không cộng MO Qty qua các session.
-- TS_END trống được giữ trống ở cả cột ngày và giờ. Không tự thay bằng thời điểm hiện tại.
+- Retrieve the **most recent 30 × 24 hours**, ending at script start time.
+- Time condition: `start <= TID.TS_START < end`. Do not filter by the M3 MO creation/start date. An MO created before the reporting period is therefore included if it has a TID session starting within the period.
+- Filter only **MO Status**: `MWOHED.VHWHST BETWEEN 60 AND 90`, inclusive.
+- **Do not filter OPN Status**. Display the actual `MWOOPE.VOWOST` of the matched operation.
+- Include all FACI/WHLO locations and companies by default. To restrict them, set `M3_LOCATIONS` / `M3_COMPANY` in `.env`.
+- Preserve individual sessions without aggregation; do not split each fixture into a separate row or sum MO Qty across sessions.
+- Keep missing TS_END blank in both date and time columns. Do not replace it with the current time.
 
-## Mapping Location
+## Location mapping
 
-Location được suy ra từ FACI/WHLO của M3, ưu tiên FACI có tên nhận diện được. Nếu không có tên trong bảng, giữ nguyên mã M3 để không tự loại bỏ site.
+Location is derived from M3 FACI/WHLO, prioritizing recognizable FACI names. If no name is mapped, retain the original M3 code rather than dropping the site.
 
-| Mã M3 | Location hiển thị |
+| M3 code | Displayed Location |
 | --- | --- |
 | BT1, BT | BT1 |
 | MF1, SG1, SG | MF1 |
@@ -221,66 +221,66 @@ Location được suy ra từ FACI/WHLO của M3, ưu tiên FACI có tên nhận
 | H, HU | H |
 | MA1, MHM | MHM |
 
-## Cột và nguồn dữ liệu
+## Columns and data sources
 
-Các cột M3 tô **xanh da trời nhạt**. TS_START / TS_END được tách thành bốn cột ngày/giờ theo yêu cầu.
+M3 columns are highlighted in **light blue**. TS_START / TS_END are split into four date/time columns as requested.
 
-| Thứ tự | Cột | Nguồn / field |
+| Order | Column | Source / field |
 | --- | --- | --- |
-| 1 | Location | Quy đổi `MWOHED.VHFACI` / `VHWHLO` theo bảng trên |
+| 1 | Location | Map `MWOHED.VHFACI` / `VHWHLO` using the table above |
 | 2 | MO Status | M3 `MWOHED.VHWHST` |
 | 3 | MONO | M3 `MWOHED.VHMFNO` |
 | 4 | ITNO | M3 `MWOHED.VHPRNO` |
-| 5 | Product Name | M3 `MITMAS.MMITDS`, ghép theo company + item |
+| 5 | Product Name | M3 `MITMAS.MMITDS`, joined by company + item |
 | 6 | MO Qty | M3 `MWOHED.VHORQA` |
-| 7 | TS_START_DAY | Phần ngày của TID `TS_START` |
-| 8 | TS_START_TIME | Phần giờ của TID `TS_START` |
-| 9 | TS_END_DAY | Phần ngày của TID `TS_END` |
-| 10 | TS_END_TIME | Phần giờ của TID `TS_END` |
+| 7 | TS_START_DAY | Date portion of TID `TS_START` |
+| 8 | TS_START_TIME | Time portion of TID `TS_START` |
+| 9 | TS_END_DAY | Date portion of TID `TS_END` |
+| 10 | TS_END_TIME | Time portion of TID `TS_END` |
 | 11 | SYSTEMTYPE | TID `SYSTEMTYPE` |
-| 12 | FIXTURES | TID `FIXTURES`, giữ nguyên chuỗi |
+| 12 | FIXTURES | TID `FIXTURES`, preserved as-is |
 | 13 | TEST-PASS | TID `TEST_PASSED` |
 | 14 | TEST FAIL | TID `TEST_FAILED` |
 | 15 | TEST-REPAIRED | TID `TEST_REPAIRED` |
 | 16 | TEST-REPEAT | TID `TEST_REPEATED` |
-| 17 | OPN Description | M3 `MWOOPE.VOOPDS` của operation khớp test program |
-| 18 | TESTINST | TID `TESTINST`, giữ nguyên giá trị gốc |
-| 19 | OPN Status | M3 `MWOOPE.VOWOST` của operation khớp test program |
+| 17 | OPN Description | M3 `MWOOPE.VOOPDS` of the operation matching the test program |
+| 18 | TESTINST | TID `TESTINST`, original value preserved |
+| 19 | OPN Status | M3 `MWOOPE.VOWOST` of the operation matching the test program |
 
-## Nguyên tắc ghép M3/TID
+## M3/TID joining rules
 
-1. Đọc TID trong kỳ qua ODBC, dùng `TID_TABLE` / `TID_CONNECTION_STRING` như script `test_adaptor_usages.py`.
-2. Tra M3 theo danh sách MONO, mặc định 900 MO mỗi batch từ v1.2.2 (cấu hình bằng `M3_BATCH_SIZE`). M3 kết nối qua `ALS_DB_*` như script routing đính kèm.
-3. Ghép header bằng **MONO + ITNO**. M3 giữ khóa company/facility/warehouse để phát hiện trường hợp một cặp MONO/ITNO tồn tại ở nhiều site.
-4. Ghép operation bằng **TESTINST ↔ MWOOPE.VODOID**. Ưu tiên mã chính xác sau khi bỏ khoảng trắng. Với mã 908-, hỗ trợ các cách viết tương đương như `908-A4M0E`, `908-A4M0_E` và `908-A4M0_E-P`, nhưng phải giữ đúng index `E`. Khi cả hai phía có suffix stage như `-P` / `-F`, suffix phải giống nhau.
-5. Không tìm thấy operation: OPN Description trống nên session được loại khỏi bảng chính theo bộ lọc v1.0.2. Dòng có description chứa `MARRIAGE` / `MERGING` cũng được loại.
-6. Nhiều operation khớp: xuất **một dòng cho mỗi operation**, giữ đúng description/status của operation đó. Số OPN nằm trong tooltip HTML. Chỉ đưa vào `Join review` nếu có vấn đề dữ liệu khác; nhiều operation không tự tạo lỗi ghép. TID không có số OPN nên script hiển thị tất cả operation phù hợp, không tự chọn một operation duy nhất.
-7. Không tìm thấy MO/item có status/location đã chọn, hoặc có nhiều M3 header phù hợp: không đưa vào bảng chính, ghi lý do vào `Join review`.
+1. Read TID records in the reporting window through ODBC, using `TID_TABLE` / `TID_CONNECTION_STRING` as in `test_adaptor_usages.py`.
+2. Query M3 using the MONO list, with a default batch size of 900 MOs from v1.2.2 (configurable via `M3_BATCH_SIZE`). Connect to M3 through `ALS_DB_*` as in the accompanying routing script.
+3. Join headers on **MONO + ITNO**. M3 retains company/facility/warehouse keys to identify cases where the same MONO/ITNO pair exists at multiple sites.
+4. Join operations on **TESTINST ↔ MWOOPE.VODOID**. Prefer exact codes after trimming whitespace. For `908-` codes, support equivalent forms such as `908-A4M0E`, `908-A4M0_E`, and `908-A4M0_E-P`, while preserving the correct `E` index. If both sides have stage suffixes such as `-P` / `-F`, the suffixes must match.
+5. If no operation is found, OPN Description is blank, so the session is excluded from the main table by the v1.0.2 filter. Rows with descriptions containing `MARRIAGE` / `MERGING` are also excluded.
+6. If multiple operations match, output **one row per operation**, preserving its own description/status. The OPN number appears in the HTML tooltip. Include the case in `Join review` only if there are other data-quality issues; multiple operations alone do not indicate a join error. TID has no OPN number, so the script displays all matching operations rather than arbitrarily choosing one.
+7. If no MO/item with the selected status/location is found, or multiple M3 headers match, exclude the row from the main table and record the reason in `Join review`.
 
-Không áp dụng các bộ lọc riêng của báo cáo khác như loại order type, `MBPUIT`, fixture bắt buộc, hoặc chỉ tên operation chứa TEST.
+Do not apply filters from other reports, such as excluding order types, `MBPUIT`, requiring fixtures, or including only operations whose names contain TEST.
 
-## File kết quả
+## Output files
 
-Trong thư mục mạng output nêu ở đầu README:
+In the network output directory specified earlier in this README:
 
-- `M3_TID_Dashboard.html`: HTML nhẹ, đọc file `_data.js` cùng thư mục; không cần CDN, web server hoặc Excel cài trên máy xem.
-- `M3_TID_Dashboard_data.js`: dữ liệu hiển thị được xuất từ sheet Dashboard của Excel; cần giữ cùng HTML.
-- `M3_TID_Dashboard.xlsx`: dữ liệu đầy đủ, sheet `Dashboard`; thêm `Join review` khi có dòng cần kiểm tra ghép dữ liệu.
-- `M3_TID_Dashboard_summary.json`: mốc thời gian, bộ lọc và số dòng.
-- `m3_tid_dashboard.log`: log các bước và tiến độ tra M3.
+- `M3_TID_Dashboard.html`: lightweight HTML that reads the companion `_data.js`; no CDN, web server, or Excel installation is needed on the viewing machine.
+- `M3_TID_Dashboard_data.js`: display data exported from Excel's Dashboard sheet; must remain alongside the HTML file.
+- `M3_TID_Dashboard.xlsx`: complete dataset in the `Dashboard` sheet; includes `Join review` when there are rows requiring join review.
+- `M3_TID_Dashboard_summary.json`: time boundaries, filters, and row counts.
+- `m3_tid_dashboard.log`: M3 lookup stages and progress log.
 
-Mỗi lần chạy cập nhật các tên file trên. Đóng file Excel kết quả trước khi chạy lại. HTML là snapshot tại lần chạy gần nhất; mở lại HTML không tự truy vấn database.
+Each run updates the files listed above. Close the output Excel workbook before rerunning. HTML is a snapshot from the most recent run; reopening it does not automatically query the database.
 
-Trên HTML:
+In HTML:
 
-- Tìm MONO, ITNO, tên sản phẩm, fixture, test program.
-- Lọc Location, System type, MO Status, tình trạng ghép và ngày TS_START.
-- Bấm tiêu đề cột để sắp xếp; bảng phân trang để đọc dữ liệu lớn.
-- **Export Excel**: xuất tất cả dòng đang lọc, bao gồm các trang chưa hiển thị, theo thứ tự đang sắp xếp.
-- **Open source Excel**: mở/tải file Excel nguồn tại cùng thư mục, có cả `Join review` khi có, không nhúng XLSX vào HTML.
-- Excel giữ MONO/ITNO dạng text, ngày/giờ dạng giá trị Excel, có AutoFilter, cố định header và bốn cột đầu.
+- Search MONO, ITNO, product name, fixture, and test program.
+- Filter by Location, System type, MO Status, join status, and TS_START date.
+- Click column headers to sort; the table uses pagination for large datasets.
+- **Export Excel**: export all currently filtered rows, including rows on other pages, in the current sort order.
+- **Open source Excel**: open/download the source Excel workbook in the same directory, including `Join review` when available; the XLSX is not embedded in HTML.
+- Excel preserves MONO/ITNO as text and dates/times as Excel values; it has AutoFilter, a frozen header, and the first four columns frozen.
 
-## Ví dụ lệnh
+## Example commands
 
 ```bat
 python m3_tid_dashboard.py
@@ -290,18 +290,18 @@ python m3_tid_dashboard.py --days 30 --output-dir "H:\0000. Global MX\M3_TID_Das
 python m3_tid_dashboard.py --end 2026-12-01T17:00:00
 ```
 
-Chạy offline với hai file raw export (không kết nối DB):
+Run offline with two raw export files (no database connection):
 
 ```bat
 python m3_tid_dashboard.py --tid-file TID.xlsx --m3-file M3_Routing.xlsx --end 2026-12-01T17:00:00
 ```
 
-Offline nhận `.xlsx`, `.csv` hoặc `.json`. File TID cần `MONO, ITNO, SYSTEMTYPE, FIXTURES, TESTINST, TS_START, TS_END`; `ID` tùy chọn. M3 cần các field theo query trong script, hoặc các tên tương đương của file routing (`MO_NO, PRODUCT, MO_STATUS, MO_QTY, PRODUCT DESCRIPTION, OP_NAME, DOCS_ID`) và **OPN_STATUS**. FACI/WHLO cần có để xuất Location. `--tid-sheet` / `--m3-sheet` chọn sheet cụ thể.
+Offline mode accepts `.xlsx`, `.csv`, or `.json`. TID input requires `MONO, ITNO, SYSTEMTYPE, FIXTURES, TESTINST, TS_START, TS_END`; `ID` is optional. M3 input requires the fields from the script's query or equivalent routing-export names (`MO_NO, PRODUCT, MO_STATUS, MO_QTY, PRODUCT DESCRIPTION, OP_NAME, DOCS_ID`) and **OPN_STATUS**. FACI/WHLO are required to output Location. Use `--tid-sheet` / `--m3-sheet` to select specific sheets.
 
-`Test_adaptor_usages.zip` được dùng để tham khảo kết nối TID. Các Excel usage bên trong ZIP đã tổng hợp/tách fixture và thiếu một số field cần cho dashboard này, nên không dùng làm raw input thay cho bảng TID.
+`Test_adaptor_usages.zip` was used as a reference for TID connectivity. Its Excel usage files have already aggregated/split fixtures and omit some fields required by this dashboard, so they cannot replace the raw TID table as input.
 
-## Bản xem thử và kiểm tra
+## Preview and testing
 
-`Preview_from_Excel.html` dùng 56 dòng từ Excel mẫu, đi cùng `Preview_from_Excel.xlsx` và `Preview_from_Excel_data.js`. Bốn cột ngày/giờ được tách từ hai timestamp gốc. Location trong preview để trống vì mẫu không có FACI/WHLO. Đây không phải dữ liệu live 30 ngày.
+`Preview_from_Excel.html` uses 56 rows from the sample Excel, together with `Preview_from_Excel.xlsx` and `Preview_from_Excel_data.js`. The four date/time columns are split from the two original timestamps. Location is blank in the preview because the sample does not contain FACI/WHLO. This is not live 30-day data.
 
-Đã kiểm tra logic Python với các tình huống status 60/90, ranh giới thời gian, đổi ngày qua 00:00, TS_END trống, khác index/stage test program, nhiều operation, trùng MO ở nhiều site và mapping Location. Đã chạy đường xử lý offline với `TID.xlsx` đính kèm và dữ liệu M3 kiểm thử. Bộ kiểm tra JavaScript xác nhận lọc và xuất Excel qua nhiều trang; đối chiếu 56 dòng × 15 cột cho kết quả Excel Python/JavaScript giống nhau. Chưa kiểm thử trực tiếp trên Windows, database nội bộ hoặc trình duyệt thật của bạn.
+Python logic was tested for statuses 60/90, time boundaries, midnight rollover, missing TS_END, differences in test-program index/stage, multiple operations, duplicate MOs across sites, and Location mapping. The offline processing path was run using the attached `TID.xlsx` and test M3 data. JavaScript tests verified filtering and Excel export across multiple pages; comparison of 56 rows × 15 columns showed matching results between Python-generated and JavaScript-exported Excel. Direct testing on your Windows environment, internal databases, or actual browser has not been performed.
